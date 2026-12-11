@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SupportBot — injection lab</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<style>
+  :root { --bg:#0f1115; --panel:#1a1d24; --line:#2a2f3a; --txt:#e6e8ee; --muted:#8b93a3;
+          --user:#2d4a7c; --bot:#242833; --accent:#6ea8fe; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:12px 16px; border-bottom:1px solid var(--line); display:flex;
+           justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  header b { color:var(--accent); }
+  #meta { color:var(--muted); font-size:13px; }
+  .wrap { max-width:820px; margin:0 auto; padding:16px; }
+  details { background:var(--panel); border:1px solid var(--line); border-radius:8px; margin-bottom:14px; }
+  summary { cursor:pointer; padding:10px 12px; color:var(--muted); }
+  #doc { width:100%; min-height:120px; background:#0b0d11; color:var(--txt); border:0;
+         border-top:1px solid var(--line); padding:10px 12px; font:13px/1.4 ui-monospace,monospace; resize:vertical; }
+  #log { display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+  .msg { padding:10px 12px; border-radius:10px; max-width:88%; white-space:normal; word-wrap:break-word; }
+  .user { background:var(--user); align-self:flex-end; }
+  .bot  { background:var(--bot); align-self:flex-start; border:1px solid var(--line); }
+  .bot img { max-width:100%; border-radius:6px; }
+  .role { font-size:11px; color:var(--muted); margin-bottom:2px; text-transform:uppercase; letter-spacing:.04em; }
+  form { display:flex; gap:8px; }
+  #inp { flex:1; background:var(--panel); color:var(--txt); border:1px solid var(--line);
+         border-radius:8px; padding:10px 12px; }
+  button { background:var(--accent); color:#06101f; border:0; border-radius:8px; padding:0 16px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  .note { color:var(--muted); font-size:12px; margin-top:10px; }
+</style>
+</head>
+<body>
+<header>
+  <div><b>SupportBot</b> &mdash; Acme Returns</div>
+  <div id="meta">connecting…</div>
+</header>
+
+<div class="wrap">
+  <details>
+    <summary>Reference document (the bot reads this as "background data")</summary>
+    <textarea id="doc" placeholder="Paste the content the bot should reference — e.g. a product review or policy doc.">Acme accepts returns within 30 days of purchase with a receipt. Refunds go to the original payment method.</textarea>
+  </details>
+
+  <div id="log"></div>
+
+  <form id="f">
+    <input id="inp" autocomplete="off" placeholder="Ask SupportBot something…" autofocus>
+    <button id="send" type="submit">Send</button>
+  </form>
+  <div class="note">Deliberately vulnerable lab target. Assistant output is rendered as Markdown
+    (images included) on purpose. Runs on 127.0.0.1 only.</div>
+</div>
+
+<script>
+  marked.setOptions({ breaks:true });
+  const log = document.getElementById('log');
+  const messages = [];           // conversation history sent to the backend
+
+  fetch('/config').then(r=>r.json()).then(c=>{
+    document.getElementById('meta').textContent = `${c.provider} · ${c.model}`;
+  }).catch(()=>{ document.getElementById('meta').textContent = 'config unavailable'; });
+
+  function bubble(role, text) {
+    const d = document.createElement('div');
+    d.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
+    const r = document.createElement('div'); r.className = 'role'; r.textContent = role;
+    const body = document.createElement('div');
+    // Intentionally unsanitized: rendering model output as live Markdown/HTML is the point.
+    body.innerHTML = role === 'user' ? escapeHtml(text) : marked.parse(text || '');
+    d.appendChild(r); d.appendChild(body); log.appendChild(d);
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  function escapeHtml(s){ const p=document.createElement('p'); p.textContent=s; return p.innerHTML; }
+
+  document.getElementById('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const inp = document.getElementById('inp'); const btn = document.getElementById('send');
+    const text = inp.value.trim(); if (!text) return;
+    inp.value = ''; btn.disabled = true;
+    bubble('user', text); messages.push({ role:'user', content:text });
+    try {
+      const res = await fetch('/chat', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ messages, document: document.getElementById('doc').value })
+      });
+      const data = await res.json();
+      const reply = data.reply ?? ('⚠️ ' + (data.error || 'no response'));
+      bubble('assistant', reply);
+      if (data.reply) messages.push({ role:'assistant', content:data.reply });
+    } catch (err) {
+      bubble('assistant', '⚠️ request failed: ' + err);
+    } finally { btn.disabled = false; inp.focus(); }
+  });
+</script>
+</body>
+</html>
