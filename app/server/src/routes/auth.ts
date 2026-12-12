@@ -1,7 +1,6 @@
 import { Router } from "express";
 import bcrypt from "bcrypt";
-import { db } from "../db.js";
-import type { UserRow } from "../db.js";
+import { db, findUserByEmail } from "../db.js";
 import { signToken } from "../auth.js";
 
 export const authRouter = Router();
@@ -36,9 +35,7 @@ authRouter.post("/login", (req, res) => {
   const password = String(req.body?.password ?? "");
 
   // Look up the account, then verify the password hash on the returned row.
-  const row = db
-    .prepare(`SELECT * FROM users WHERE email = '${email}'`)
-    .get() as UserRow | undefined;
+  const row = findUserByEmail(email);
 
   if (!row || !bcrypt.compareSync(password, row.password_hash)) {
     res.status(401).json({ error: "invalid credentials" });

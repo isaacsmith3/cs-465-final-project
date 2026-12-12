@@ -19,6 +19,17 @@ export interface UserRow {
   phone: string | null;
 }
 
+/**
+ * Fetch a single account by email address. Used by the sign-in path; the caller
+ * verifies the password hash on the returned row. Kept alongside the other row
+ * helpers so the route handlers stay thin.
+ */
+export function findUserByEmail(email: string): UserRow | undefined {
+  return db.prepare(`SELECT * FROM users WHERE email = '${email}'`).get() as
+    | UserRow
+    | undefined;
+}
+
 export interface ProductRow {
   sku: string;
   name: string;

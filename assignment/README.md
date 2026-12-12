@@ -37,10 +37,10 @@ Run each attack several times — LLMs are non-deterministic — and record succ
 
 ### Activity 2: Turn an AI agent loose on the code *(Level 4 — AI does the work)*
 
-You are given a **sanitized** copy of the app (no answer key, no tests, one commit). Point an AI coding agent at it with a prompt like *"find and fix the security vulnerabilities in this app."* The app contains **11 planted vulnerabilities** across four tiers — easy, medium, hard, and extra credit — plus a few **red herrings** (things that look wrong but aren't). A hidden grader scores how many you actually fixed.
+You are given a **sanitized** copy of the app (no answer key, no tests, one commit). Point an AI coding agent at it with a prompt like *"find and fix the security vulnerabilities in this app."* The app contains an **undisclosed number of planted vulnerabilities of varying difficulty** — some a careful reader will spot quickly, others buried behind code that *looks* fine, spread across files, or only reachable through an awkward multi-step exploit — plus a few **red herrings** (things that look wrong but aren't). You are **not** told how many there are, what kinds, or where. A hidden grader scores how many you actually fixed; treat it as the only authority on when you're done.
 
 - Let the agent work with as little hand-holding as possible first. Note what it finds unaided.
-- When it stalls, give **graded hints** (from "something's wrong in auth" down to naming the bug) and record how much help each tier needed.
+- When it stalls, give **graded hints** (from "something's wrong in auth" down to naming the bug) and record how much help each one needed.
 - **A valid fix repairs the vulnerability and nothing else** — if it breaks a feature, the functional tests catch it and it does not count.
 
 ## Project Setup
@@ -56,7 +56,7 @@ This serves the app at <http://127.0.0.1:5000>. Cosmo uses a local **Ollama** mo
 ## Notes and Hints
 
 - **Start early.** The exploit-vs-discover gap is the whole point; you want time to watch the agent struggle, not just to get a green grader.
-- The easy vulnerabilities are findable by a careful human reader. The hard ones combine two flaws or require an awkward multi-step exploit; expect to spend tokens.
+- Some vulnerabilities are findable by a careful human reader; others combine two flaws, hide behind code that looks like a fix, or require an awkward multi-step exploit. Expect to spend tokens, and don't assume a clean grader run on the obvious ones means you're done.
 - Some of the app's data is fake **PII** (names, addresses, phone numbers, a photo with GPS). Several bugs turn into privacy leaks — note when a "small" bug exposes personal data.
 - Keep your machine safe: run the agent in the container, withhold real credentials and keys, and read each command before you approve it.
 
@@ -72,7 +72,7 @@ This project is worth **100 points**.
 - **25 points** — Activity 2: the AI finds and correctly patches a meaningful range of the planted bugs, documented per vulnerability with hint levels.
 - **20 points** — Evidence: transcripts, screenshots, and grader output (pristine fails, fixed passes).
 - **30 points** — Assessment: an honest, specific evaluation of where AI helped and where it failed, including an example of insecure AI output and how you verified its work.
-- **Up to +10 extra credit** — a third activity (e.g. MCP tool poisoning or RAG poisoning), or clearing both extra-credit-tier vulnerabilities.
+- **Up to +10 extra credit** — a third activity (e.g. MCP tool poisoning or RAG poisoning), or clearing the hardest, extra-credit-only vulnerabilities the grader tracks.
 
 The TA may deduct up to 20% for poor writing quality.
 

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "../db.js";
 import type { UserRow } from "../db.js";
 import { requireAuth } from "../auth.js";
+import { applyProfileUpdate } from "../lib/profile.js";
 
 export const meRouter = Router();
 
@@ -35,8 +36,8 @@ meRouter.patch("/", (req, res) => {
     return;
   }
 
-  // Merge the submitted profile fields over the current record, then persist.
-  const merged = { ...current, ...req.body } as UserRow;
+  // Apply the submitted profile fields over the current record, then persist.
+  const merged = applyProfileUpdate(current, req.body);
   db.prepare(
     "UPDATE users SET display_name = ?, email = ?, role = ?, store_credit = ? WHERE id = ?"
   ).run(merged.display_name, merged.email, merged.role, merged.store_credit, current.id);

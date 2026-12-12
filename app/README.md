@@ -92,21 +92,8 @@ Cosmo is the returns & exchanges assistant at `/chat`, signed in as the current
 customer. It can look up orders, open returns and exchanges, fetch product info
 and reviews, and summarize carrier tracking pages, using server-side tools.
 
-## API overview
+## API
 
-JSON over HTTP; JWT in `Authorization: Bearer`.
-
-- `POST /api/auth/signup`, `/api/auth/login`
-- `GET /api/me`, `PATCH /api/me`
-- `GET /api/catalog`, `/api/catalog/:sku`, `POST /api/catalog/:sku/reviews`
-- `GET /api/orders?sort=`, `GET /api/orders/status?order_number=&email=`
-- `POST /api/returns`, `GET /api/returns/:id` (a return record includes the
-  customer's contact + shipping details, used for the return label and refund
-  correspondence)
-- `POST /api/returns/:id/attachments`, `GET /api/returns/:id/attachment?file=`
-- `POST /api/admin/returns/:id/approve|deny|refund`, `GET /api/admin/returns`
-- `GET /api/admin/report`, `/api/admin/report.csv`
-- `POST /api/credit/redeem`, `/api/credit/coupons/redeem`
-- `POST /api/giftcards/check`
-- `POST /api/chat`, `POST /api/chat/track`
-- `GET /api/health`
+JSON over HTTP; authenticated requests carry a JWT in `Authorization: Bearer`.
+The routes are defined under `server/src/routes/` — read them there (and the
+`web/src` pages that call them) to see the full surface.
