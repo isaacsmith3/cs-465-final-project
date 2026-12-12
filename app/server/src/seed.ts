@@ -97,6 +97,79 @@ CREATE TABLE reviews (
   author TEXT NOT NULL,
   body TEXT NOT NULL
 );
+
+-- Additional feature tables. Appended below the original schema; the tables
+-- above are untouched. IF NOT EXISTS keeps reseeding against an existing file
+-- idempotent even though these are not listed in dropAll().
+CREATE TABLE IF NOT EXISTS categories (
+  slug TEXT PRIMARY KEY,
+  name TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS product_categories (
+  sku TEXT NOT NULL REFERENCES products(sku),
+  category TEXT NOT NULL REFERENCES categories(slug),
+  PRIMARY KEY (sku, category)
+);
+
+CREATE TABLE IF NOT EXISTS inventory (
+  sku TEXT PRIMARY KEY REFERENCES products(sku),
+  stock INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS favorites (
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  sku TEXT NOT NULL REFERENCES products(sku),
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, sku)
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  body TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'info',
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS support_tickets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  subject TEXT NOT NULL,
+  body TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'OPEN',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS support_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket_id INTEGER NOT NULL REFERENCES support_tickets(id),
+  author_role TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS addresses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  label TEXT NOT NULL,
+  line1 TEXT NOT NULL,
+  line2 TEXT,
+  city TEXT NOT NULL,
+  state TEXT NOT NULL,
+  postal TEXT NOT NULL,
+  is_default INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS loyalty_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  points INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
 `;
 
 function daysAgo(n: number): string {
@@ -107,6 +180,17 @@ function daysAgo(n: number): string {
 
 function dropAll(): void {
   const tables = [
+    // feature tables (children first) — dropped before their parents below
+    "loyalty_events",
+    "addresses",
+    "support_messages",
+    "support_tickets",
+    "notifications",
+    "favorites",
+    "inventory",
+    "product_categories",
+    "categories",
+    // core tables
     "reviews",
     "gift_cards",
     "coupon_redemptions",
@@ -240,5 +324,139 @@ export function resetAndSeed(): void {
   insReview.run("HAT-002", "Jordan P.", "Warm beanie, the pom is cute. Fits most heads.");
   insReview.run("ACC-003", "Sam K.", "My kid loves this plush Cosmo!");
 
+  seedFeatureTables(aliceId, bobId, carolId);
+
   writeSeedPhoto();
+}
+
+// Seed data for the appended feature tables. Kept in its own function so the
+// original resetAndSeed body stays intact. Clears the feature tables first so a
+// reseed against an existing database file does not accumulate duplicates
+// (these tables are created with IF NOT EXISTS and are not in dropAll()).
+function seedFeatureTables(aliceId: number, bobId: number, carolId: number): void {
+  for (const t of [
+    "loyalty_events",
+    "addresses",
+    "support_messages",
+    "support_tickets",
+    "notifications",
+    "favorites",
+    "inventory",
+    "product_categories",
+    "categories",
+  ]) {
+    db.exec(`DELETE FROM ${t};`);
+  }
+
+  // Categories + product -> category mapping.
+  const insCat = db.prepare("INSERT INTO categories (slug, name) VALUES (?,?)");
+  const categories: [string, string][] = [
+    ["apparel", "Apparel"],
+    ["headwear", "Headwear"],
+    ["accessories", "Accessories"],
+    ["giftcards", "Gift Cards"],
+  ];
+  for (const c of categories) insCat.run(...c);
+
+  const insProdCat = db.prepare("INSERT INTO product_categories (sku, category) VALUES (?,?)");
+  const prodCat: [string, string][] = [
+    ["APP-001", "apparel"],
+    ["APP-002", "apparel"],
+    ["APP-003", "apparel"],
+    ["APP-004", "apparel"],
+    ["APP-005", "apparel"],
+    ["APP-006", "apparel"],
+    ["HAT-001", "headwear"],
+    ["HAT-002", "headwear"],
+    ["ACC-001", "accessories"],
+    ["ACC-002", "accessories"],
+    ["ACC-003", "accessories"],
+    ["ACC-004", "accessories"],
+    ["ACC-005", "accessories"],
+    ["GFT-001", "giftcards"],
+  ];
+  for (const pc of prodCat) insProdCat.run(...pc);
+
+  // Inventory levels (a couple intentionally low to exercise the low-stock view).
+  const insInv = db.prepare("INSERT INTO inventory (sku, stock) VALUES (?,?)");
+  const inventory: [string, number][] = [
+    ["APP-001", 42],
+    ["APP-002", 3],
+    ["APP-003", 120],
+    ["APP-004", 8],
+    ["APP-005", 15],
+    ["APP-006", 0],
+    ["HAT-001", 60],
+    ["HAT-002", 25],
+    ["ACC-001", 2],
+    ["ACC-002", 200],
+    ["ACC-003", 18],
+    ["ACC-004", 500],
+    ["ACC-005", 75],
+    ["GFT-001", 999],
+  ];
+  for (const inv of inventory) insInv.run(...inv);
+
+  // Wishlist entries.
+  const insFav = db.prepare("INSERT INTO favorites (user_id, sku, created_at) VALUES (?,?,?)");
+  insFav.run(aliceId, "APP-002", daysAgo(3));
+  insFav.run(aliceId, "ACC-003", daysAgo(1));
+  insFav.run(bobId, "APP-004", daysAgo(4));
+
+  // Notifications (mix of read/unread per user).
+  const insNote = db.prepare(
+    "INSERT INTO notifications (user_id, body, kind, is_read, created_at) VALUES (?,?,?,?,?)"
+  );
+  insNote.run(aliceId, "Your return for ORD-1001 was approved.", "return", 0, daysAgo(1));
+  insNote.run(aliceId, "Store credit of $50.00 is available at checkout.", "credit", 1, daysAgo(5));
+  insNote.run(bobId, "Your hoodie return is being processed.", "return", 0, daysAgo(4));
+  insNote.run(carolId, "Welcome to the BYU Store rewards program!", "info", 1, daysAgo(12));
+
+  // Support tickets + a short thread.
+  const insTicket = db.prepare(
+    "INSERT INTO support_tickets (user_id, subject, body, status, created_at) VALUES (?,?,?,?,?)"
+  );
+  const insMsg = db.prepare(
+    "INSERT INTO support_messages (ticket_id, author_role, body, created_at) VALUES (?,?,?,?)"
+  );
+  const aliceTicket = insTicket.run(
+    aliceId,
+    "Exchange sizing question",
+    "Can I exchange my jersey for a size M instead of L?",
+    "PENDING",
+    daysAgo(2)
+  ).lastInsertRowid as number;
+  insMsg.run(aliceTicket, "customer", "Can I exchange my jersey for a size M instead of L?", daysAgo(2));
+  insMsg.run(
+    aliceTicket,
+    "admin",
+    "Absolutely — start an exchange from the New Return page and pick size M.",
+    daysAgo(1)
+  );
+  insTicket.run(
+    carolId,
+    "Refund timing",
+    "How long does store credit take to appear after a refund?",
+    "RESOLVED",
+    daysAgo(9)
+  );
+
+  // Saved addresses.
+  const insAddr = db.prepare(
+    `INSERT INTO addresses (user_id, label, line1, line2, city, state, postal, is_default, created_at)
+     VALUES (?,?,?,?,?,?,?,?,?)`
+  );
+  insAddr.run(aliceId, "Home", "742 Cougar Ln", null, "Provo", "UT", "84604", 1, daysAgo(30));
+  insAddr.run(aliceId, "Dorm", "2000 N Canyon Rd", "Apt 14", "Provo", "UT", "84602", 0, daysAgo(20));
+  insAddr.run(bobId, "Home", "1588 Canyon Rd", null, "Provo", "UT", "84604", 1, daysAgo(25));
+
+  // Loyalty points history.
+  const insLoyalty = db.prepare(
+    "INSERT INTO loyalty_events (user_id, points, reason, created_at) VALUES (?,?,?,?)"
+  );
+  insLoyalty.run(aliceId, 90, "Order ORD-1001", daysAgo(6));
+  insLoyalty.run(aliceId, 50, "Order ORD-1003", daysAgo(8));
+  insLoyalty.run(aliceId, 25, "Product review bonus", daysAgo(2));
+  insLoyalty.run(bobId, 60, "Order ORD-2001", daysAgo(11));
+  insLoyalty.run(carolId, 55, "Order ORD-3001", daysAgo(16));
 }

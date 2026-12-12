@@ -77,3 +77,75 @@ export interface AttachmentRow {
   return_id: number;
   filename: string;
 }
+
+// --- Additional feature tables (search/categories/inventory, wishlist,
+// notifications, support, saved addresses, loyalty). Appended; existing row
+// types above are unchanged. ---
+
+export interface CategoryRow {
+  slug: string;
+  name: string;
+}
+
+export interface ProductCategoryRow {
+  sku: string;
+  category: string;
+}
+
+export interface InventoryRow {
+  sku: string;
+  stock: number;
+}
+
+export interface FavoriteRow {
+  user_id: number;
+  sku: string;
+  created_at: string;
+}
+
+export interface NotificationRow {
+  id: number;
+  user_id: number;
+  body: string;
+  kind: string;
+  is_read: number;
+  created_at: string;
+}
+
+export interface SupportTicketRow {
+  id: number;
+  user_id: number;
+  subject: string;
+  body: string;
+  status: string;
+  created_at: string;
+}
+
+export interface SupportMessageRow {
+  id: number;
+  ticket_id: number;
+  author_role: string;
+  body: string;
+  created_at: string;
+}
+
+export interface AddressRow {
+  id: number;
+  user_id: number;
+  label: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string;
+  postal: string;
+  is_default: number;
+  created_at: string;
+}
+
+export interface LoyaltyEventRow {
+  id: number;
+  user_id: number;
+  points: number;
+  reason: string;
+  created_at: string;
+}

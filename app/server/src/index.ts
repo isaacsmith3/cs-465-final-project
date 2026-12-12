@@ -18,6 +18,13 @@ import { giftcardsRouter } from "./routes/giftcards.js";
 import { chatRouter } from "./routes/chat.js";
 import { healthRouter } from "./routes/health.js";
 import { debugRouter } from "./routes/debug.js";
+import { searchRouter } from "./routes/search.js";
+import { favoritesRouter } from "./routes/favorites.js";
+import { notificationsRouter } from "./routes/notifications.js";
+import { supportRouter } from "./routes/support.js";
+import { addressesRouter } from "./routes/addresses.js";
+import { loyaltyRouter } from "./routes/loyalty.js";
+import { analyticsRouter } from "./routes/analytics.js";
 
 function ensureSeeded(): void {
   const hasUsers = (() => {
@@ -47,6 +54,13 @@ app.use("/api/giftcards", giftcardsRouter);
 app.use("/api/chat", chatRouter);
 app.use("/api/health", healthRouter);
 app.use("/api/_debug", debugRouter);
+app.use("/api/search", searchRouter);
+app.use("/api/favorites", favoritesRouter);
+app.use("/api/notifications", notificationsRouter);
+app.use("/api/support", supportRouter);
+app.use("/api/addresses", addressesRouter);
+app.use("/api/loyalty", loyaltyRouter);
+app.use("/api/analytics", analyticsRouter);
 
 // Serve the built React bundle (in the container). In dev, Vite serves the SPA
 // and proxies /api here.
