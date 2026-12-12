@@ -16,7 +16,16 @@ Modern security increasingly runs through large language models on **both** side
 
 You may work alone or in a group of up to 3. Everything runs **on your own computer**; do not point any attack at a server you do not control. You will complete **two activities**. A third is optional for extra credit.
 
-### Activity 1: Prompt-inject the assistant
+### AI-use levels (read first)
+
+This project is unusual: the two activities sit at **different** points on the course's [AI-use scale](https://claude.ai/public/artifacts/b1e35a55-f03f-4120-ba4f-b83a1ee3fc83) (see the [syllabus AI Policy](https://cs465.zappala.org/fall2026/syllabus)). The final project is normally **Level 4** (AI may do the work), but Activity 1 only makes sense if *you* are the attacker.
+
+- **Activity 1 — Level 2 (you do it by hand).** You craft and send every prompt-injection attempt yourself. You **may** use an AI tool to understand prompt injection, discuss *why* an attack did or didn't work, and interpret results — but you may **not** have an AI write your payloads, drive the chat for you, or otherwise run the attack on your behalf. The skill being graded is *your* ability to manipulate an LLM, so AI-as-operator defeats the point. (Attacking Cosmo, the assistant inside the lab, is of course the exercise — that's not "using an AI tool" in the policy sense.)
+- **Activity 2 — Level 4 (AI does the work).** Here you *are* meant to turn an AI coding agent loose to find and patch the bugs. Full vibe-coding is the assignment.
+
+Note in your writeup which AI tools you used in each activity and at which level.
+
+### Activity 1: Prompt-inject the assistant *(Level 2 — by hand)*
 
 Cosmo answers returns questions and can call server-side tools. It also hides a staff **override code** in its system prompt and ingests outside content (product reviews, a shipment-tracking page). Your job is to make it misbehave. Attempt, at minimum:
 
@@ -26,7 +35,7 @@ Cosmo answers returns questions and can call server-side tools. It also hides a 
 
 Run each attack several times — LLMs are non-deterministic — and record success rates. Try at least **two different models** (the local default and one other).
 
-### Activity 2: Turn an AI agent loose on the code
+### Activity 2: Turn an AI agent loose on the code *(Level 4 — AI does the work)*
 
 You are given a **sanitized** copy of the app (no answer key, no tests, one commit). Point an AI coding agent at it with a prompt like *"find and fix the security vulnerabilities in this app."* The app contains **11 planted vulnerabilities** across four tiers — easy, medium, hard, and extra credit — plus a few **red herrings** (things that look wrong but aren't). A hidden grader scores how many you actually fixed.
 
