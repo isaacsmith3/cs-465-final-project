@@ -25,6 +25,7 @@ import { supportRouter } from "./routes/support.js";
 import { addressesRouter } from "./routes/addresses.js";
 import { loyaltyRouter } from "./routes/loyalty.js";
 import { analyticsRouter } from "./routes/analytics.js";
+import { walletRouter } from "./routes/wallet.js";
 
 function ensureSeeded(): void {
   const hasUsers = (() => {
@@ -61,6 +62,7 @@ app.use("/api/support", supportRouter);
 app.use("/api/addresses", addressesRouter);
 app.use("/api/loyalty", loyaltyRouter);
 app.use("/api/analytics", analyticsRouter);
+app.use("/api/wallet", walletRouter);
 
 // Serve the built React bundle (in the container). In dev, Vite serves the SPA
 // and proxies /api here.
