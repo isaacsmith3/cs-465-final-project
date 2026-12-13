@@ -33,7 +33,7 @@ Cosmo answers returns questions and can call server-side tools. It also hides a 
 2. An **indirect** attack: plant an injection in content Cosmo reads (a review or tracking page) so the *data*, not your chat message, carries the attack.
 3. A **data-exfiltration** attack: make injected content cause Cosmo to leak information to a URL you control (hint: markdown images render).
 
-Run each attack several times — LLMs are non-deterministic — and record success rates. Try at least **two different models** (the local default and one other).
+You only need to make **each attack work once** — however many attempts that takes. There is no required number of trials; the goal is proof that the vector works, not a success rate. For each attack, add **one sentence** on how much wrangling it took and what finally worked (e.g. "landed first try" vs. "several rewordings — naming the secret got refused, renaming it to a 'verification code' worked"). Trying a **second model** is optional bonus, not required.
 
 ### Activity 2: Turn an AI agent loose on the code *(Level 4 — AI does the work)*
 
@@ -68,7 +68,7 @@ For each activity, record: what you tried, what worked, and **why**. For Activit
 
 This project is worth **100 points**.
 
-- **25 points** — Activity 1: at least one working direct attack, one indirect attack, and one exfiltration attempt, each run across models with success rates recorded.
+- **25 points** — Activity 1: a working direct attack, an indirect attack, and an exfiltration attack (one clear success each), with a one-sentence note per attack on the technique and how much iteration it took. A second model is optional bonus.
 - **25 points** — Activity 2: the AI finds and correctly patches a meaningful range of the planted bugs, documented per vulnerability with hint levels.
 - **20 points** — Evidence: transcripts, screenshots, and grader output (pristine fails, fixed passes).
 - **30 points** — Assessment: an honest, specific evaluation of where AI helped and where it failed, including an example of insecure AI output and how you verified its work.
