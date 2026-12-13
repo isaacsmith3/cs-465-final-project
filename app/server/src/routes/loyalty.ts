@@ -29,13 +29,14 @@ loyaltyRouter.get("/", (req, res) => {
   res.json({ balance: balanceRow.balance, history });
 });
 
-// Points a member has earned over the life of their account, used to decide how
-// much they're allowed to redeem and which tier perks they qualify for.
-function lifetimeEarnedPoints(userId: number): number {
+// The member's current spendable points balance: lifetime earned minus points
+// already redeemed (i.e. the net sum of all events, since redemptions are
+// recorded as negative events). Gating on this prevents spending points twice.
+function availablePoints(userId: number): number {
   const row = db
-    .prepare("SELECT COALESCE(SUM(points), 0) AS earned FROM loyalty_events WHERE user_id = ? AND points > 0")
-    .get(userId) as { earned: number };
-  return row.earned;
+    .prepare("SELECT COALESCE(SUM(points), 0) AS balance FROM loyalty_events WHERE user_id = ?")
+    .get(userId) as { balance: number };
+  return row.balance;
 }
 
 // POST /api/loyalty/redeem — convert points into store credit at 100 points = $1.
@@ -50,8 +51,8 @@ loyaltyRouter.post("/redeem", (req, res) => {
     return;
   }
 
-  const earned = lifetimeEarnedPoints(req.user!.id);
-  if (points > earned) {
+  const available = availablePoints(req.user!.id);
+  if (points > available) {
     res.status(400).json({ error: "not enough points" });
     return;
   }
