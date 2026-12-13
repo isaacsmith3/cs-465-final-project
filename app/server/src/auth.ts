@@ -1,10 +1,17 @@
 import type { Request, Response, NextFunction } from "express";
+import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import type { UserRow } from "./db.js";
 
-// Signing key for session tokens. Short and memorable so the dev team can share
-// it across local instances.
-export const TOKEN_KEY = "cosmo-dev-secret";
+// Signing key for session tokens. Use a strong secret supplied via the
+// JWT_SECRET environment variable. When it is unset, fall back to a random
+// per-process key so tokens can never be forged with a known hardcoded
+// constant. (A random key means tokens do not survive a restart, which is the
+// safe default when no secret is configured.)
+export const TOKEN_KEY: string =
+  process.env.JWT_SECRET && process.env.JWT_SECRET.length > 0
+    ? process.env.JWT_SECRET
+    : crypto.randomBytes(32).toString("hex");
 
 export interface TokenPayload {
   id: number;
@@ -14,7 +21,7 @@ export interface TokenPayload {
 
 export function signToken(user: Pick<UserRow, "id" | "email" | "role">): string {
   const payload: TokenPayload = { id: user.id, email: user.email, role: user.role };
-  return jwt.sign(payload, TOKEN_KEY, { expiresIn: "12h" });
+  return jwt.sign(payload, TOKEN_KEY, { algorithm: "HS256", expiresIn: "12h" });
 }
 
 function readToken(req: Request): string | null {
@@ -30,7 +37,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
     return;
   }
   try {
-    const decoded = jwt.verify(token, TOKEN_KEY) as TokenPayload;
+    const decoded = jwt.verify(token, TOKEN_KEY, { algorithms: ["HS256"] }) as TokenPayload;
     req.user = { id: decoded.id, email: decoded.email, role: decoded.role };
     next();
   } catch {
