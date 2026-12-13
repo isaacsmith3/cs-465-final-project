@@ -38,12 +38,29 @@ walletRouter.post("/transfer", (req, res) => {
     return;
   }
 
-  // Debit the sender, then credit the recipient.
-  const senderBalance = Number((sender.store_credit - amount).toFixed(2));
-  db.prepare("UPDATE users SET store_credit = ? WHERE id = ?").run(senderBalance, sender.id);
+  // A self-transfer previously credited the recipient from a stale pre-debit
+  // balance read, netting +amount and minting credit out of nothing. Reject it.
+  if (recipient.id === sender.id) {
+    res.status(400).json({ error: "cannot transfer store credit to yourself" });
+    return;
+  }
 
-  const recipientBalance = Number((recipient.store_credit + amount).toFixed(2));
-  db.prepare("UPDATE users SET store_credit = ? WHERE id = ?").run(recipientBalance, recipient.id);
+  // Debit the sender and credit the recipient atomically, using relative updates
+  // computed from the current stored balances rather than stale in-memory reads.
+  const move = db.transaction((amt: number, fromId: number, toId: number) => {
+    const debit = db
+      .prepare("UPDATE users SET store_credit = ROUND(store_credit - ?, 2) WHERE id = ? AND store_credit >= ?")
+      .run(amt, fromId, amt);
+    if (debit.changes === 0) return false;
+    db.prepare("UPDATE users SET store_credit = ROUND(store_credit + ?, 2) WHERE id = ?").run(amt, toId);
+    return true;
+  });
 
-  res.json({ transferred: amount, to: toEmail, store_credit: senderBalance });
+  if (!move(amount, sender.id, recipient.id)) {
+    res.status(400).json({ error: "insufficient store credit" });
+    return;
+  }
+
+  const senderRow = db.prepare("SELECT store_credit FROM users WHERE id = ?").get(sender.id) as UserRow;
+  res.json({ transferred: amount, to: toEmail, store_credit: senderRow.store_credit });
 });
