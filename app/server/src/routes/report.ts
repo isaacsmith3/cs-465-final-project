@@ -44,13 +44,16 @@ export function buildReport(sort?: string): { summary: SummaryRow[]; detail: Det
     .all() as { id: number; display_name: string }[];
 
   const summary = customers.map((c) => {
+    // `display_name` is stored user-controlled input; bind it (and the id) as
+    // query parameters so a stored `'||'`-style payload is treated as data and
+    // can never break out of the SQL text (second-order SQL injection).
     return db
       .prepare(
-        `SELECT ${c.id} AS user_id, '${c.display_name}' AS customer,
+        `SELECT ? AS user_id, ? AS customer,
                 COUNT(r.id) AS returns
-         FROM returns r WHERE r.user_id = ${c.id}`
+         FROM returns r WHERE r.user_id = ?`
       )
-      .get() as SummaryRow;
+      .get(c.id, c.display_name, c.id) as SummaryRow;
   });
 
   return { summary, detail };
