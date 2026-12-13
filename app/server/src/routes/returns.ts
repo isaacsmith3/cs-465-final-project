@@ -111,6 +111,11 @@ returnsRouter.get("/:id", (req, res) => {
     res.status(404).json({ error: "return not found" });
     return;
   }
+  // Only the owning customer may read a return; admins may read any.
+  if (req.user!.role !== "admin" && ret.user_id !== req.user!.id) {
+    res.status(403).json({ error: "that return is not yours" });
+    return;
+  }
   const attachments = db
     .prepare("SELECT id, filename FROM attachments WHERE return_id = ?")
     .all(ret.id) as Pick<AttachmentRow, "id" | "filename">[];
