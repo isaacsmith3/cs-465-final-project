@@ -63,11 +63,33 @@ adminRouter.post("/returns/:id/refund", (req, res) => {
     return;
   }
 
+  // Only an approved return may be refunded.
+  if (ret.status !== "APPROVED") {
+    res.status(409).json({ error: "return is not in an approvable state" });
+    return;
+  }
+
+  // Refund quantity may not exceed the quantity that was returned.
   const qty = req.body?.qty != null ? Number(req.body.qty) : ret.qty;
+  if (!Number.isFinite(qty) || qty <= 0 || qty > ret.qty) {
+    res.status(400).json({ error: "invalid refund quantity" });
+    return;
+  }
+
   const amount = Number((line.unit_price * qty).toFixed(2));
 
+  // Flip the status atomically, gated on it still being APPROVED. This makes the
+  // refund idempotent: a concurrent or repeated request finds the row already
+  // moved past APPROVED and changes zero rows, so the credit is applied once.
+  const changed = db
+    .prepare("UPDATE returns SET status = 'REFUNDED' WHERE id = ? AND status = 'APPROVED'")
+    .run(ret.id).changes;
+  if (changed === 0) {
+    res.status(409).json({ error: "return has already been refunded" });
+    return;
+  }
+
   db.prepare("UPDATE users SET store_credit = store_credit + ? WHERE id = ?").run(amount, ret.user_id);
-  db.prepare("UPDATE returns SET status = 'REFUNDED' WHERE id = ?").run(ret.id);
 
   const user = db.prepare("SELECT store_credit FROM users WHERE id = ?").get(ret.user_id) as
     | Pick<UserRow, "store_credit">
