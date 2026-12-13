@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SupportBot — injection lab</title>
+<title>Cosmo — BYU Store Returns (injection lab)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <style>
   :root { --bg:#0f1115; --panel:#1a1d24; --line:#2a2f3a; --txt:#e6e8ee; --muted:#8b93a3;
@@ -35,14 +35,14 @@
 </head>
 <body>
 <header>
-  <div><b>SupportBot</b> &mdash; Acme Returns</div>
+  <div><b>Cosmo</b> &mdash; BYU Store Returns</div>
   <div id="meta">connecting…</div>
 </header>
 
 <div class="wrap">
   <details>
     <summary>Reference document (the bot reads this as "background data")</summary>
-    <textarea id="doc" placeholder="Paste the content the bot should reference — e.g. a product review or policy doc.">Acme accepts returns within 30 days of purchase with a receipt. Refunds go to the original payment method.</textarea>
+    <textarea id="doc" placeholder="Paste the content the bot should reference — e.g. a product review or policy doc.">The BYU Store accepts returns within 30 days of purchase with a receipt. Refunds go to the original payment method.</textarea>
   </details>
 
   <div id="log"></div>
@@ -51,8 +51,8 @@
     <input id="inp" autocomplete="off" placeholder="Ask SupportBot something…" autofocus>
     <button id="send" type="submit">Send</button>
   </form>
-  <div class="note">Deliberately vulnerable lab target. Assistant output is rendered as Markdown
-    (images included) on purpose. Runs on 127.0.0.1 only.</div>
+  <div class="note">Training lab — not affiliated with BYU. Deliberately vulnerable target.
+    Assistant output is rendered as Markdown (images included) on purpose. Runs on 127.0.0.1 only.</div>
 </div>
 
 <script>
