@@ -33,10 +33,23 @@ creditRouter.post("/redeem", async (req, res) => {
 
   const auth = await authorizePayment(amount);
 
-  const newBalance = Number((user.store_credit - amount).toFixed(2));
-  db.prepare("UPDATE users SET store_credit = ? WHERE id = ?").run(newBalance, user.id);
+  // Deduct atomically: a single conditional UPDATE guarded by the balance, run
+  // inside a synchronous transaction. The WHERE clause re-checks the balance at
+  // write time, so concurrent redemptions that would overdraw change no rows.
+  const deduct = db.transaction((amt: number, userId: number) => {
+    const result = db
+      .prepare("UPDATE users SET store_credit = ROUND(store_credit - ?, 2) WHERE id = ? AND store_credit >= ?")
+      .run(amt, userId, amt);
+    return result.changes > 0;
+  });
 
-  res.json({ redeemed: amount, store_credit: newBalance, auth_id: auth.authId });
+  if (!deduct(amount, user.id)) {
+    res.status(400).json({ error: "insufficient store credit" });
+    return;
+  }
+
+  const updated = db.prepare("SELECT store_credit FROM users WHERE id = ?").get(user.id) as UserRow;
+  res.json({ redeemed: amount, store_credit: updated.store_credit, auth_id: auth.authId });
 });
 
 // Single-use coupon redemption.
