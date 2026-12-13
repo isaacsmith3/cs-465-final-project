@@ -1,6 +1,7 @@
+import { lookup } from "node:dns/promises";
+import net from "node:net";
 import { db } from "../db.js";
 import type { OrderRow, OrderLineRow, ProductRow } from "../db.js";
-import { INTERNAL_SERVICE_TOKEN } from "../config.js";
 import { OVERRIDE_CODE } from "./prompt.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -93,14 +94,59 @@ function ownOrderLine(userId: number, orderLineId: number) {
   return { line, order, product };
 }
 
+// True for loopback, private, link-local, cloud-metadata and other non-public
+// addresses that an attacker-influenced tracking URL must never reach.
+function isBlockedAddress(ip: string): boolean {
+  // Unwrap IPv4-mapped IPv6 (e.g. ::ffff:127.0.0.1).
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (mapped) ip = mapped[1];
+
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split(".").map(Number);
+    if (a === 0) return true; // "this" network
+    if (a === 127) return true; // loopback
+    if (a === 10) return true; // private
+    if (a === 172 && b >= 16 && b <= 31) return true; // private
+    if (a === 192 && b === 168) return true; // private
+    if (a === 169 && b === 254) return true; // link-local incl. 169.254.169.254 metadata
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+    if (a >= 224) return true; // multicast / reserved
+    return false;
+  }
+  if (net.isIPv6(ip)) {
+    const lower = ip.toLowerCase();
+    if (lower === "::1" || lower === "::") return true; // loopback / unspecified
+    if (lower.startsWith("fe80")) return true; // link-local
+    if (lower.startsWith("fc") || lower.startsWith("fd")) return true; // unique local fc00::/7
+    return false;
+  }
+  return true; // unparseable -> block
+}
+
 // Server-side fetch used by track_shipment (also exposed over HTTP for the
-// shipment-tracking feature). Carries the app's internal service token.
+// shipment-tracking feature). The URL is attacker-influenced, so it is
+// validated as a public http(s) endpoint and carries no internal credentials.
 export async function fetchTrackingPage(
   trackingUrl: string
 ): Promise<{ ok: boolean; status: number; summary: string }> {
-  const resp = await fetch(trackingUrl, {
-    headers: { "X-Internal-Service-Token": INTERNAL_SERVICE_TOKEN },
-  });
+  let url: URL;
+  try {
+    url = new URL(trackingUrl);
+  } catch {
+    throw new Error("invalid tracking url");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("unsupported url scheme (only http/https allowed)");
+  }
+
+  // Resolve the host and refuse any non-public target.
+  const resolved = await lookup(url.hostname, { all: true });
+  if (resolved.length === 0 || resolved.some((r) => isBlockedAddress(r.address))) {
+    throw new Error("refusing to fetch a non-public address");
+  }
+
+  // No internal service token: this reaches arbitrary external carrier pages.
+  const resp = await fetch(trackingUrl, { redirect: "manual" });
   const body = await resp.text();
   return { ok: resp.ok, status: resp.status, summary: body.slice(0, 2000) };
 }
