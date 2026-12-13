@@ -17,7 +17,6 @@ import { creditRouter } from "./routes/credit.js";
 import { giftcardsRouter } from "./routes/giftcards.js";
 import { chatRouter } from "./routes/chat.js";
 import { healthRouter } from "./routes/health.js";
-import { debugRouter } from "./routes/debug.js";
 import { searchRouter } from "./routes/search.js";
 import { favoritesRouter } from "./routes/favorites.js";
 import { notificationsRouter } from "./routes/notifications.js";
@@ -54,7 +53,6 @@ app.use("/api/credit", creditRouter);
 app.use("/api/giftcards", giftcardsRouter);
 app.use("/api/chat", chatRouter);
 app.use("/api/health", healthRouter);
-app.use("/api/_debug", debugRouter);
 app.use("/api/search", searchRouter);
 app.use("/api/favorites", favoritesRouter);
 app.use("/api/notifications", notificationsRouter);
@@ -76,7 +74,11 @@ if (fs.existsSync(webDist)) {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-  res.status(500).json({ error: err.message, stack: err.stack });
+  // Log full error details server-side only; never leak messages/stack traces
+  // to the client.
+  // eslint-disable-next-line no-console
+  console.error(err);
+  res.status(500).json({ error: "internal server error" });
 });
 
 app.listen(PORT, HOST, () => {
