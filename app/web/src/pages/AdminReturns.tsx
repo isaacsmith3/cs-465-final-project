@@ -60,8 +60,9 @@ export function AdminReturns() {
                 {r.sku} <span className="muted">${r.unit_price.toFixed(2)}</span>
               </td>
               <td>{r.qty}</td>
-              {/* Reason supports rich text from the customer. */}
-              <td dangerouslySetInnerHTML={{ __html: r.reason }} />
+              {/* Render the customer-supplied reason as plain text so React
+                  escapes any HTML (e.g. an onerror payload is inert). */}
+              <td>{r.reason}</td>
               <td>
                 <span className="badge">{r.status}</span>
               </td>
