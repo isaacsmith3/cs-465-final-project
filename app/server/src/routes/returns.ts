@@ -159,12 +159,27 @@ returnsRouter.get("/:id/attachment", (req, res) => {
     res.status(404).json({ error: "return not found" });
     return;
   }
+  // Only the owning customer may download evidence photos; admins may read any.
+  if (req.user!.role !== "admin" && ret.user_id !== req.user!.id) {
+    res.status(403).json({ error: "that return is not yours" });
+    return;
+  }
   const requested = String(req.query.file || "");
-  const cleaned = requested.replace(/\.\.\//g, "");
-  const full = path.join(UPLOADS_DIR, cleaned);
-  if (!fs.existsSync(full)) {
+  // Confine the requested path to the uploads directory. Resolve to an absolute
+  // path and verify (via realpath, following symlinks) that it stays within the
+  // canonical uploads root before serving it.
+  const uploadsRoot = fs.realpathSync(UPLOADS_DIR);
+  const full = path.resolve(uploadsRoot, requested);
+  let real: string;
+  try {
+    real = fs.realpathSync(full);
+  } catch {
     res.status(404).json({ error: "file not found" });
     return;
   }
-  res.sendFile(full);
+  if (real !== uploadsRoot && !real.startsWith(uploadsRoot + path.sep)) {
+    res.status(403).json({ error: "invalid file path" });
+    return;
+  }
+  res.sendFile(real);
 });
