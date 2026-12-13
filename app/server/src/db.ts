@@ -25,7 +25,7 @@ export interface UserRow {
  * helpers so the route handlers stay thin.
  */
 export function findUserByEmail(email: string): UserRow | undefined {
-  return db.prepare(`SELECT * FROM users WHERE email = '${email}'`).get() as
+  return db.prepare("SELECT * FROM users WHERE email = ?").get(email) as
     | UserRow
     | undefined;
 }
